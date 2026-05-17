@@ -29,14 +29,16 @@ export function CartProvider({ children }) {
     }
   }, [isAuthenticated])
 
+  const visibleCart = isAuthenticated ? cart : emptyCart
+
   const itemsCount = useMemo(
-    () => cart.items?.reduce((sum, item) => sum + Number(item.quantity || 0), 0) || 0,
-    [cart],
+    () => visibleCart.items?.reduce((sum, item) => sum + Number(item.quantity || 0), 0) || 0,
+    [visibleCart],
   )
 
   const quantitiesByMenuItem = useMemo(() => {
-    return Object.fromEntries((cart.items || []).map((item) => [item.menu_item.id, item.quantity]))
-  }, [cart])
+    return Object.fromEntries((visibleCart.items || []).map((item) => [item.menu_item.id, item.quantity]))
+  }, [visibleCart])
 
   async function addItem(menuItemId, quantity = 1) {
     const nextCart = await cartService.addItem(menuItemId, quantity)
@@ -63,7 +65,7 @@ export function CartProvider({ children }) {
   }
 
   const value = {
-    cart,
+    cart: visibleCart,
     setCart,
     itemsCount,
     quantitiesByMenuItem,

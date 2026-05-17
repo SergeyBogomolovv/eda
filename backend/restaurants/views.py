@@ -30,7 +30,7 @@ class RestaurantViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["get"])
     def menu(self, request, pk=None):
         restaurant = self.get_object()
-        queryset = restaurant.menu_items.all()
+        queryset = restaurant.menu_items.filter(is_available=True)
         category = request.query_params.get("category")
         if category:
             queryset = queryset.filter(category=category)
@@ -42,7 +42,7 @@ class MenuItemViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MenuItemSerializer
 
     def get_queryset(self):
-        queryset = MenuItem.objects.filter(restaurant__is_visible=True).exclude(
+        queryset = MenuItem.objects.filter(is_available=True, restaurant__is_visible=True).exclude(
             restaurant__status=Restaurant.Status.HIDDEN,
         )
         restaurant = self.request.query_params.get("restaurant")

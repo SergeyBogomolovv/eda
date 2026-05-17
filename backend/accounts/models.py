@@ -40,7 +40,6 @@ class User(AbstractUser):
     phone = models.CharField("телефон", max_length=32, unique=True, blank=True, null=True)
     role = models.CharField("роль", max_length=16, choices=Role.choices, default=Role.USER)
     address = models.TextField("адрес доставки", blank=True)
-    avatar_url = models.URLField("URL аватара", blank=True)
     bonus_points = models.PositiveIntegerField("бонусные баллы", default=0)
     is_blocked = models.BooleanField("заблокирован", default=False)
 

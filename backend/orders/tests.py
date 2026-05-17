@@ -105,6 +105,19 @@ class ApiIntegrationTests(APITestCase):
         self.assertEqual(order.courier.status, Courier.Status.BUSY)
         self.assertEqual(self.client.get("/api/cart/").data["items"], [])
 
+    def test_public_menu_hides_unavailable_items(self):
+        menu_item = MenuItem.objects.filter(is_available=True).first()
+        menu_item.is_available = False
+        menu_item.save(update_fields=["is_available"])
+
+        menu_response = self.client.get(f"/api/restaurants/{menu_item.restaurant_id}/menu/")
+        item_response = self.client.get(f"/api/menu-items/?restaurant={menu_item.restaurant_id}")
+
+        self.assertEqual(menu_response.status_code, 200)
+        self.assertEqual(item_response.status_code, 200)
+        self.assertNotIn(menu_item.id, [item["id"] for item in menu_response.data])
+        self.assertNotIn(menu_item.id, [item["id"] for item in item_response.data])
+
     def test_status_transition_validation_courier_release_and_bonus(self):
         user = get_user_model().objects.get(email="user@example.com")
         self.login("admin@example.com", "admin12345")
@@ -147,3 +160,21 @@ class ApiIntegrationTests(APITestCase):
         self.login()
         response = self.client.get("/api/admin/dashboard/")
         self.assertEqual(response.status_code, 403)
+
+    def test_admin_reassign_courier_releases_previous_courier(self):
+        self.login("admin@example.com", "admin12345")
+        order = Order.objects.filter(courier__isnull=False).first()
+        previous_courier = order.courier
+        new_courier = Courier.objects.filter(status=Courier.Status.FREE).exclude(id=previous_courier.id).first()
+
+        response = self.client.post(
+            f"/api/admin/orders/{order.id}/assign-courier/",
+            {"courier_id": new_courier.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        previous_courier.refresh_from_db()
+        new_courier.refresh_from_db()
+        self.assertEqual(previous_courier.status, Courier.Status.FREE)
+        self.assertEqual(new_courier.status, Courier.Status.BUSY)

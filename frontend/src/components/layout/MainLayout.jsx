@@ -12,7 +12,7 @@ export function MainLayout() {
     <div className='app-shell'>
       <header className='site-header'>
         <Link className='brand' to='/'>
-          Яндекс Еда
+          Еда рядом
         </Link>
         <nav className='site-nav' aria-label='Основная навигация'>
           <NavLink to='/'>Рестораны</NavLink>

@@ -1,5 +1,6 @@
-from django.db.models import Count, Sum
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Sum
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -142,11 +143,15 @@ class AdminOrderViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = AssignCourierSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         order = self.get_object()
-        courier = Courier.objects.get(pk=serializer.validated_data["courier_id"])
+        courier = get_object_or_404(Courier, pk=serializer.validated_data["courier_id"])
         if courier.status != Courier.Status.FREE:
             return Response({"detail": "Курьер недоступен."}, status=status.HTTP_400_BAD_REQUEST)
+        previous_courier = order.courier
         order.courier = courier
         order.save(update_fields=["courier", "updated_at"])
+        if previous_courier and previous_courier.id != courier.id and previous_courier.status == Courier.Status.BUSY:
+            previous_courier.status = Courier.Status.FREE
+            previous_courier.save(update_fields=["status", "updated_at"])
         courier.status = Courier.Status.BUSY
         courier.save(update_fields=["status", "updated_at"])
         return Response(OrderSerializer(order).data)

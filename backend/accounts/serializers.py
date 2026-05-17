@@ -15,7 +15,6 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "role",
             "address",
-            "avatar_url",
             "bonus_points",
             "is_blocked",
             "date_joined",

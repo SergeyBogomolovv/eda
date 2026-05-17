@@ -11,7 +11,6 @@ export function ProfilePage() {
     full_name: user?.full_name || '',
     phone: user?.phone || '',
     address: user?.address || '',
-    avatar_url: user?.avatar_url || '',
   })
   const [isSaving, setIsSaving] = useState(false)
   const [notice, setNotice] = useState('')
@@ -65,9 +64,6 @@ export function ProfilePage() {
             </FormField>
             <FormField label="Адрес">
               <Textarea value={form.address || ''} onChange={update('address')} />
-            </FormField>
-            <FormField label="URL аватара">
-              <Input value={form.avatar_url || ''} onChange={update('avatar_url')} />
             </FormField>
             <Button type="submit" disabled={isSaving}>
               Сохранить

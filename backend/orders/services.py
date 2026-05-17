@@ -137,6 +137,9 @@ def create_order_from_cart(user, payload):
     delivery_address = payload.get("delivery_address", user.address)
     if receive_type == Order.ReceiveType.DELIVERY and not delivery_address:
         raise ValidationError("Для доставки нужен адрес.")
+    contact_phone = payload.get("contact_phone") or user.phone
+    if not contact_phone:
+        raise ValidationError("Укажите контактный телефон.")
 
     summary = cart_summary(cart, payload.get("promocode"), receive_type)
     courier = assign_free_courier() if receive_type == Order.ReceiveType.DELIVERY else None
@@ -146,7 +149,7 @@ def create_order_from_cart(user, payload):
         courier=courier,
         promocode=summary["promocode"],
         delivery_address=delivery_address,
-        contact_phone=payload.get("contact_phone") or user.phone,
+        contact_phone=contact_phone,
         comment=payload.get("comment", ""),
         receive_type=receive_type,
         payment_method=Order.PaymentMethod.ON_RECEIVE,

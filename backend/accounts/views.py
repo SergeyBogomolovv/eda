@@ -63,7 +63,7 @@ class AdminUserViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         user = self.get_object()
-        allowed_fields = {"full_name", "phone", "address", "avatar_url", "role", "is_blocked", "is_active"}
+        allowed_fields = {"full_name", "phone", "address", "role", "is_blocked", "is_active"}
         for field in allowed_fields:
             if field in request.data:
                 setattr(user, field, request.data[field])

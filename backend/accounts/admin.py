@@ -14,7 +14,7 @@ class UserAdmin(DjangoUserAdmin):
     readonly_fields = ["last_login", "date_joined"]
     fieldsets = [
         (None, {"fields": ["email", "password"]}),
-        ("Личные данные", {"fields": ["full_name", "phone", "address", "avatar_url"]}),
+        ("Личные данные", {"fields": ["full_name", "phone", "address"]}),
         ("Роль и статус", {"fields": ["role", "bonus_points", "is_blocked", "is_active"]}),
         ("Права", {"fields": ["is_staff", "is_superuser", "groups", "user_permissions"]}),
         ("Даты", {"fields": ["last_login", "date_joined"]}),

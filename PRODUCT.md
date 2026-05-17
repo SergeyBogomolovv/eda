@@ -139,7 +139,6 @@
 - имя;
 - телефон;
 - адрес доставки;
-- аватар.
 
 Правила редактирования:
 
@@ -1176,7 +1175,6 @@
 - `password_hash`;
 - `role`;
 - `address`;
-- `avatar_url`;
 - `bonus_points`;
 - `is_blocked`;
 - `created_at`;
