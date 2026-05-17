@@ -18,18 +18,44 @@
 macOS:
 
 ```bash
-git clone <URL_репозитория>
+git clone https://github.com/SergeyBogomolovv/eda.git
 cd eda
 ```
 
 Windows PowerShell:
 
 ```powershell
-git clone <URL_репозитория>
+git clone https://github.com/SergeyBogomolovv/eda.git
 cd eda
 ```
 
-`<URL_репозитория>` замените на ссылку GitHub-репозитория.
+Если проект нужно выложить в свой GitHub-репозиторий, после клонирования замените `origin` на адрес своего репозитория.
+
+macOS:
+
+```bash
+git remote set-url origin <URL_вашего_репозитория>
+git remote -v
+```
+
+Windows PowerShell:
+
+```powershell
+git remote set-url origin <URL_вашего_репозитория>
+git remote -v
+```
+
+После команды `git remote -v` в выводе должен быть адрес вашего репозитория. Затем проект можно отправить к себе:
+
+```bash
+git push -u origin main
+```
+
+Если основная ветка называется `master`, используйте:
+
+```bash
+git push -u origin master
+```
 
 ## 2. Запуск backend на macOS
 
