@@ -5,42 +5,32 @@ import { useCart } from '../context/useCart'
 
 export function CartPage() {
   const { cart, updateItem, removeItem: removeCartItem, clear: clearUserCart } = useCart()
-  const [isUpdating, setIsUpdating] = useState(false)
   const [error, setError] = useState('')
 
   async function updateQuantity(itemId, quantity) {
     setError('')
-    setIsUpdating(true)
     try {
       await updateItem(itemId, quantity)
     } catch (err) {
       setError(err.message)
-    } finally {
-      setIsUpdating(false)
     }
   }
 
   async function removeItem(itemId) {
     setError('')
-    setIsUpdating(true)
     try {
       await removeCartItem(itemId)
     } catch (err) {
       setError(err.message)
-    } finally {
-      setIsUpdating(false)
     }
   }
 
   async function clearCart() {
     setError('')
-    setIsUpdating(true)
     try {
       await clearUserCart()
     } catch (err) {
       setError(err.message)
-    } finally {
-      setIsUpdating(false)
     }
   }
 
@@ -69,7 +59,6 @@ export function CartPage() {
         <p>{cart.restaurant?.name}</p>
       </div>
       {error ? <Alert>{error}</Alert> : null}
-      {isUpdating ? <Spinner label="Обновляем корзину" /> : null}
       <div className="cart-layout">
         <div className="cart-items">
           {items.map((item) => (

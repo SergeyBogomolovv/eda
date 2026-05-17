@@ -16,18 +16,21 @@ export function CheckoutPage() {
     contact_phone: user?.phone || '',
     comment: '',
     receive_type: 'delivery',
-    promocode: '',
   })
+  const [promoInput, setPromoInput] = useState('')
+  const [appliedPromocode, setAppliedPromocode] = useState('')
+  const [promoStatus, setPromoStatus] = useState(null)
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!cart) return
     cartService
-      .summary({ promocode: form.promocode, receive_type: form.receive_type })
+      .summary({ promocode: appliedPromocode, receive_type: form.receive_type })
       .then(setSummary)
       .catch(() => setSummary(null))
-  }, [cart, form.promocode, form.receive_type])
+  }, [cart, appliedPromocode, form.receive_type])
 
   const items = useMemo(() => cart?.items || [], [cart])
 
@@ -35,12 +38,55 @@ export function CheckoutPage() {
     return (event) => setForm({ ...form, [field]: event.target.value })
   }
 
+  function updatePromoInput(event) {
+    const value = event.target.value
+    setPromoInput(value)
+    if (value.trim().toUpperCase() !== appliedPromocode) {
+      setPromoStatus(null)
+    }
+  }
+
+  async function applyPromocode() {
+    const code = promoInput.trim().toUpperCase()
+    setPromoStatus(null)
+
+    if (!code) {
+      setAppliedPromocode('')
+      setSummary(null)
+      return
+    }
+
+    setIsApplyingPromo(true)
+    try {
+      const nextSummary = await cartService.summary({ promocode: code, receive_type: form.receive_type })
+      setSummary(nextSummary)
+      setAppliedPromocode(nextSummary.promocode || code)
+      setPromoInput(nextSummary.promocode || code)
+      setPromoStatus({
+        tone: 'success',
+        text: `Промокод ${nextSummary.promocode || code} применен. Скидка ${formatRubles(nextSummary.discount_amount)}.`,
+      })
+    } catch (err) {
+      setAppliedPromocode('')
+      setSummary(null)
+      setPromoStatus({ tone: 'danger', text: err.message })
+    } finally {
+      setIsApplyingPromo(false)
+    }
+  }
+
+  function removePromocode() {
+    setPromoInput('')
+    setAppliedPromocode('')
+    setPromoStatus(null)
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     setIsSubmitting(true)
     try {
-      const order = await orderService.create(form)
+      const order = await orderService.create({ ...form, promocode: appliedPromocode })
       await refreshCart()
       navigate(`/orders/${order.id}`, { replace: true })
     } catch (err) {
@@ -92,7 +138,21 @@ export function CheckoutPage() {
             <h2>Оплата и скидка</h2>
             <p>Оплата при получении наличными или картой.</p>
             <FormField label="Промокод">
-              <Input value={form.promocode} onChange={update('promocode')} placeholder="FOOD10" />
+              <div className="promo-control">
+                <Input value={promoInput} onChange={updatePromoInput} placeholder="FOOD10" />
+                <Button type="button" variant="secondary" disabled={isApplyingPromo} onClick={applyPromocode}>
+                  Применить
+                </Button>
+                {appliedPromocode ? (
+                  <Button type="button" variant="ghost" onClick={removePromocode}>
+                    Убрать
+                  </Button>
+                ) : null}
+              </div>
+              {promoStatus ? <small className={`promo-status promo-status--${promoStatus.tone}`}>{promoStatus.text}</small> : null}
+              {promoInput.trim() && promoInput.trim().toUpperCase() !== appliedPromocode ? (
+                <small className="promo-status">Нажмите «Применить», чтобы учесть промокод в заказе.</small>
+              ) : null}
             </FormField>
           </Card>
         </div>
@@ -117,6 +177,14 @@ export function CheckoutPage() {
       </form>
     </section>
   )
+}
+
+function formatRubles(value) {
+  return new Intl.NumberFormat('ru-RU', {
+    maximumFractionDigits: 0,
+    style: 'currency',
+    currency: 'RUB',
+  }).format(Number(value || 0))
 }
 
 function SummaryRow({ label, value, strong = false }) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, Checkbox, FormField, Input, Select, Spinner, Table, Textarea } from '../../components/ui'
 import { adminService } from '../../services/adminService'
+import { choiceLabel, userRoleLabels, userRoles } from './adminChoices'
 
 export function AdminUsersPage({ mode = 'list' }) {
   const { id } = useParams()
@@ -39,9 +40,9 @@ export function AdminUsersPage({ mode = 'list' }) {
           columns={[
             { key: 'email', title: 'Email' },
             { key: 'full_name', title: 'Имя' },
-            { key: 'role', title: 'Роль', render: (row) => <Badge>{row.role}</Badge> },
+            { key: 'role', title: 'Роль', render: (row) => <Badge>{choiceLabel(userRoleLabels, row.role)}</Badge> },
             { key: 'is_blocked', title: 'Блокировка', render: (row) => (row.is_blocked ? 'Да' : 'Нет') },
-            { key: 'actions', title: '', render: (row) => <Link to={`/admin/users/${row.id}`}>Открыть</Link> },
+            { key: 'actions', title: '', render: (row) => <Button as={Link} to={`/admin/users/${row.id}`} variant="secondary" size="sm">Открыть</Button> },
           ]}
           rows={users}
         />
@@ -61,7 +62,7 @@ export function AdminUsersPage({ mode = 'list' }) {
           <FormField label="Имя"><Input value={user.full_name || ''} onChange={change(setUser, user, 'full_name')} /></FormField>
           <FormField label="Телефон"><Input value={user.phone || ''} onChange={change(setUser, user, 'phone')} /></FormField>
           <FormField label="Адрес"><Textarea value={user.address || ''} onChange={change(setUser, user, 'address')} /></FormField>
-          <FormField label="Роль"><Select value={user.role} onChange={change(setUser, user, 'role')}><option value="user">user</option><option value="admin">admin</option></Select></FormField>
+          <FormField label="Роль"><Select value={user.role} onChange={change(setUser, user, 'role')}>{userRoles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></FormField>
           <Checkbox label="Заблокирован" checked={Boolean(user.is_blocked)} onChange={(event) => setUser({ ...user, is_blocked: event.target.checked })} />
           <Button type="submit">Сохранить</Button>
         </form>

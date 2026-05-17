@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, FormField, Input, Select, Spinner, Table } from '../../components/ui'
 import { adminService } from '../../services/adminService'
-import { courierStatuses, courierTransports, statusLabels } from './adminChoices'
+import { choiceLabel, courierStatuses, courierTransports, courierTransportLabels, statusLabels } from './adminChoices'
 
 const emptyForm = { name: '', phone: '', transport_type: 'bike', status: 'free', rating: '4.8' }
 
@@ -41,9 +41,9 @@ export function AdminCouriersPage({ mode = 'list' }) {
           columns={[
             { key: 'name', title: 'Имя' },
             { key: 'phone', title: 'Телефон' },
-            { key: 'transport_type', title: 'Транспорт' },
-            { key: 'status', title: 'Статус', render: (row) => <Badge tone={row.status === 'free' ? 'success' : row.status === 'inactive' ? 'danger' : 'neutral'}>{statusLabels[row.status]}</Badge> },
-            { key: 'actions', title: '', render: (row) => <Link to={`/admin/couriers/${row.id}/edit`}>Редактировать</Link> },
+            { key: 'transport_type', title: 'Транспорт', render: (row) => choiceLabel(courierTransportLabels, row.transport_type) },
+            { key: 'status', title: 'Статус', render: (row) => <Badge tone={row.status === 'free' ? 'success' : row.status === 'inactive' ? 'danger' : 'neutral'}>{choiceLabel(statusLabels, row.status)}</Badge> },
+            { key: 'actions', title: '', render: (row) => <Button as={Link} to={`/admin/couriers/${row.id}/edit`} variant="secondary" size="sm">Редактировать</Button> },
           ]}
           rows={rows}
         />

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, Checkbox, FormField, Input, Select, Spinner, Table, Textarea } from '../../components/ui'
 import { adminService } from '../../services/adminService'
-import { restaurantCategories, restaurantStatuses, statusLabels } from './adminChoices'
+import { choiceLabel, restaurantCategories, restaurantCategoryLabels, restaurantStatuses, statusLabels } from './adminChoices'
 
 const emptyForm = {
   name: '',
@@ -67,10 +67,10 @@ export function AdminRestaurantsPage({ mode = 'list' }) {
         <Table
           columns={[
             { key: 'name', title: 'Название' },
-            { key: 'category', title: 'Категория' },
-            { key: 'status', title: 'Статус', render: (row) => <Badge>{statusLabels[row.status]}</Badge> },
+            { key: 'category', title: 'Категория', render: (row) => choiceLabel(restaurantCategoryLabels, row.category) },
+            { key: 'status', title: 'Статус', render: (row) => <Badge>{choiceLabel(statusLabels, row.status)}</Badge> },
             { key: 'is_visible', title: 'Виден', render: (row) => (row.is_visible ? 'Да' : 'Нет') },
-            { key: 'actions', title: '', render: (row) => <Link to={`/admin/restaurants/${row.id}/edit`}>Редактировать</Link> },
+            { key: 'actions', title: '', render: (row) => <Button as={Link} to={`/admin/restaurants/${row.id}/edit`} variant="secondary" size="sm">Редактировать</Button> },
           ]}
           rows={rows}
         />

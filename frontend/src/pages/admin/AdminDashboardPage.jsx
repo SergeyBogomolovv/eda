@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Card, Price, Spinner, Table } from '../../components/ui'
 import { adminService } from '../../services/adminService'
-import { statusLabels } from './adminChoices'
+import { choiceLabel, statusLabels } from './adminChoices'
 
 export function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState(null)
@@ -44,7 +44,7 @@ export function AdminDashboardPage() {
       </div>
       <Table
         columns={[
-          { key: 'status', title: 'Статус', render: (row) => statusLabels[row.status] || row.status },
+          { key: 'status', title: 'Статус', render: (row) => choiceLabel(statusLabels, row.status) },
           { key: 'count', title: 'Количество' },
         ]}
         rows={dashboard.orders_by_status || []}

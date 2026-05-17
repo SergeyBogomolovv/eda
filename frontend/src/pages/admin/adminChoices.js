@@ -47,4 +47,24 @@ export const orderStatuses = [
   ['cancelled', 'Отменен'],
 ]
 
+export const userRoles = [
+  ['user', 'Пользователь'],
+  ['admin', 'Администратор'],
+]
+
+export const historyActors = [
+  ['system', 'Система'],
+  ['admin', 'Администратор'],
+  ['user', 'Пользователь'],
+]
+
 export const statusLabels = Object.fromEntries([...restaurantStatuses, ...courierStatuses, ...orderStatuses])
+export const restaurantCategoryLabels = Object.fromEntries(restaurantCategories)
+export const menuCategoryLabels = Object.fromEntries(menuCategories)
+export const courierTransportLabels = Object.fromEntries(courierTransports)
+export const userRoleLabels = Object.fromEntries(userRoles)
+export const historyActorLabels = Object.fromEntries(historyActors)
+
+export function choiceLabel(labels, value) {
+  return labels[value] || value || '—'
+}

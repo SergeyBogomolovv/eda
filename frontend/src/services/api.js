@@ -64,9 +64,17 @@ function formatApiError(data, status) {
     return asText(data.non_field_errors)
   }
 
+  if (Array.isArray(data)) {
+    return asText(data)
+  }
+
   if (typeof data === 'object') {
     return Object.entries(data)
-      .map(([field, value]) => `${fieldLabel(field)}: ${asText(value)}`)
+      .map(([field, value]) => {
+        const label = fieldLabel(field)
+        const text = asText(value)
+        return label ? `${label}: ${text}` : text
+      })
       .join(' ')
   }
 
@@ -86,6 +94,10 @@ function asText(value) {
 }
 
 function fieldLabel(field) {
+  if (/^\d+$/.test(field)) {
+    return ''
+  }
+
   const labels = {
     email: 'Email',
     full_name: 'Имя',

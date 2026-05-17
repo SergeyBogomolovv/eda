@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, FormField, Price, Select, Spinner, Table } from '../../components/ui'
 import { adminService } from '../../services/adminService'
-import { orderStatuses, statusLabels } from './adminChoices'
+import { choiceLabel, historyActorLabels, orderStatuses, statusLabels } from './adminChoices'
 
 export function AdminOrdersPage({ mode = 'list' }) {
   const { id } = useParams()
@@ -61,9 +61,9 @@ export function AdminOrdersPage({ mode = 'list' }) {
           columns={[
             { key: 'order_number', title: 'Номер' },
             { key: 'restaurant', title: 'Ресторан', render: (row) => row.restaurant?.name },
-            { key: 'status', title: 'Статус', render: (row) => <Badge>{statusLabels[row.status]}</Badge> },
+            { key: 'status', title: 'Статус', render: (row) => <Badge>{choiceLabel(statusLabels, row.status)}</Badge> },
             { key: 'total_price', title: 'Сумма', render: (row) => <Price value={row.total_price} /> },
-            { key: 'actions', title: '', render: (row) => <Link to={`/admin/orders/${row.id}`}>Открыть</Link> },
+            { key: 'actions', title: '', render: (row) => <Button as={Link} to={`/admin/orders/${row.id}`} variant="secondary" size="sm">Открыть</Button> },
           ]}
           rows={orders}
         />
@@ -77,7 +77,7 @@ export function AdminOrdersPage({ mode = 'list' }) {
     <div className="admin-page">
       <div className="page-heading page-heading--row">
         <div><h1>{order.order_number}</h1><p>{order.restaurant?.name}</p></div>
-        <Badge>{statusLabels[order.status]}</Badge>
+        <Badge>{choiceLabel(statusLabels, order.status)}</Badge>
       </div>
       {error ? <Alert>{error}</Alert> : null}
       <div className="admin-two-column">
@@ -109,8 +109,8 @@ export function AdminOrdersPage({ mode = 'list' }) {
       </div>
       <Table
         columns={[
-          { key: 'status', title: 'Статус', render: (row) => statusLabels[row.status] || row.status },
-          { key: 'changed_by', title: 'Кем' },
+          { key: 'status', title: 'Статус', render: (row) => choiceLabel(statusLabels, row.status) },
+          { key: 'changed_by', title: 'Кем', render: (row) => choiceLabel(historyActorLabels, row.changed_by) },
           { key: 'comment', title: 'Комментарий' },
           { key: 'created_at', title: 'Дата', render: (row) => new Date(row.created_at).toLocaleString('ru-RU') },
         ]}

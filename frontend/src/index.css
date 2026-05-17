@@ -665,6 +665,24 @@
   color: var(--color-muted);
 }
 
+.promo-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+
+.form-field .promo-status {
+  color: var(--color-muted);
+}
+
+.form-field .promo-status--success {
+  color: #0d6b49;
+}
+
+.form-field .promo-status--danger {
+  color: var(--color-danger);
+}
+
 .order-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -972,6 +990,10 @@
   .cart-item .button {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .promo-control {
+    grid-template-columns: 1fr;
   }
 
   .order-card {

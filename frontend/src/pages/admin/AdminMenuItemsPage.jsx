@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Card, Checkbox, FormField, Input, Select, Spinner, Table, Textarea } from '../../components/ui'
 import { adminService } from '../../services/adminService'
-import { menuCategories } from './adminChoices'
+import { choiceLabel, menuCategories, menuCategoryLabels } from './adminChoices'
 
 const emptyForm = {
   restaurant: '',
@@ -69,9 +69,10 @@ export function AdminMenuItemsPage({ mode = 'list' }) {
           columns={[
             { key: 'name', title: 'Название' },
             { key: 'restaurant', title: 'Ресторан', render: (row) => restaurantName(restaurants, row.restaurant) },
+            { key: 'category', title: 'Категория', render: (row) => choiceLabel(menuCategoryLabels, row.category) },
             { key: 'price', title: 'Цена' },
             { key: 'is_available', title: 'Доступность', render: (row) => <Badge tone={row.is_available ? 'success' : 'danger'}>{row.is_available ? 'Да' : 'Нет'}</Badge> },
-            { key: 'actions', title: '', render: (row) => <Link to={`/admin/menu-items/${row.id}/edit`}>Редактировать</Link> },
+            { key: 'actions', title: '', render: (row) => <Button as={Link} to={`/admin/menu-items/${row.id}/edit`} variant="secondary" size="sm">Редактировать</Button> },
           ]}
           rows={rows}
         />
