@@ -53,6 +53,9 @@ export function OrderDetailPage() {
   }
 
   const canCancel = ['created', 'accepted'].includes(order.status)
+  const isFinal = ['delivered', 'cancelled'].includes(order.status)
+  const needsCourier = order.receive_type === 'delivery' && !order.courier
+  const canSimulate = !isFinal && !needsCourier
 
   return (
     <section className="order-detail-page">
@@ -72,7 +75,9 @@ export function OrderDetailPage() {
               ? 'Заказ доставлен'
               : order.status === 'cancelled'
                 ? 'Заказ отменен'
-                : remainingMinutes === 0
+                : needsCourier
+                  ? 'Ожидаем назначения курьера'
+                  : remainingMinutes === 0
                   ? 'Курьер скоро будет'
                   : `Осталось примерно ${remainingMinutes} мин`}
           </p>
@@ -91,8 +96,8 @@ export function OrderDetailPage() {
               Отменить заказ
             </Button>
           ) : null}
-          {!['delivered', 'cancelled'].includes(order.status) ? (
-            <Button type="button" variant="ghost" onClick={simulateStep}>
+          {!isFinal ? (
+            <Button type="button" variant="ghost" disabled={!canSimulate} onClick={simulateStep}>
               Симулировать шаг
             </Button>
           ) : null}

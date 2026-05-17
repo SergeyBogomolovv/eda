@@ -25,6 +25,7 @@ from .serializers import (
 )
 from .services import (
     add_item_to_cart,
+    assign_courier_to_waiting_order,
     change_order_status,
     create_order_from_cart,
     get_user_cart,
@@ -152,6 +153,7 @@ class AdminOrderViewSet(viewsets.ReadOnlyModelViewSet):
         if previous_courier and previous_courier.id != courier.id and previous_courier.status == Courier.Status.BUSY:
             previous_courier.status = Courier.Status.FREE
             previous_courier.save(update_fields=["status", "updated_at"])
+            assign_courier_to_waiting_order(previous_courier)
         courier.status = Courier.Status.BUSY
         courier.save(update_fields=["status", "updated_at"])
         return Response(OrderSerializer(order).data)

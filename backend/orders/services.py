@@ -121,6 +121,30 @@ def assign_free_courier():
     return courier
 
 
+def assign_courier_to_waiting_order(courier):
+    if not courier or courier.status != Courier.Status.FREE:
+        return None
+
+    order = (
+        Order.objects.select_for_update()
+        .filter(
+            receive_type=Order.ReceiveType.DELIVERY,
+            courier__isnull=True,
+            status__in=ACTIVE_STATUSES,
+        )
+        .order_by("created_at")
+        .first()
+    )
+    if not order:
+        return None
+
+    order.courier = courier
+    order.save(update_fields=["courier", "updated_at"])
+    courier.status = Courier.Status.BUSY
+    courier.save(update_fields=["status", "updated_at"])
+    return order
+
+
 @transaction.atomic
 def create_order_from_cart(user, payload):
     cart = get_user_cart(user)
@@ -174,19 +198,22 @@ def create_order_from_cart(user, payload):
     return order
 
 
-def validate_status_transition(old_status, new_status):
-    if old_status in {Order.Status.DELIVERED, Order.Status.CANCELLED}:
+def validate_status_transition(order, new_status):
+    if order.status in {Order.Status.DELIVERED, Order.Status.CANCELLED}:
         raise ValidationError("Финальный статус нельзя изменить.")
     if new_status == Order.Status.CANCELLED:
         return
-    if NEXT_STATUS.get(old_status) != new_status:
+    if order.receive_type == Order.ReceiveType.DELIVERY and not order.courier_id:
+        raise ValidationError("Нельзя продвинуть заказ, пока курьер не назначен.")
+    if NEXT_STATUS.get(order.status) != new_status:
         raise ValidationError("Недопустимый переход статуса.")
 
 
 @transaction.atomic
 def change_order_status(order, new_status, actor=OrderStatusHistory.Actor.SYSTEM, comment=""):
     order = Order.objects.select_for_update().select_related("courier", "user").get(pk=order.pk)
-    validate_status_transition(order.status, new_status)
+    validate_status_transition(order, new_status)
+    released_courier = order.courier if new_status in {Order.Status.DELIVERED, Order.Status.CANCELLED} else None
     update_fields = {"status": new_status, "updated_at": timezone.now()}
     if new_status == Order.Status.DELIVERED:
         update_fields["completed_at"] = timezone.now()
@@ -197,6 +224,9 @@ def change_order_status(order, new_status, actor=OrderStatusHistory.Actor.SYSTEM
     OrderStatusHistory.objects.create(order=order, status=new_status, changed_by=actor, comment=comment)
     if new_status in {Order.Status.DELIVERED, Order.Status.CANCELLED}:
         order.release_courier()
+        if released_courier:
+            released_courier.refresh_from_db()
+            assign_courier_to_waiting_order(released_courier)
         if new_status == Order.Status.DELIVERED:
             order.accrue_bonus_points()
     return order

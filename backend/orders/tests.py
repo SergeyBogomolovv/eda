@@ -153,7 +153,7 @@ class ApiIntegrationTests(APITestCase):
         user.refresh_from_db()
         if order.courier:
             order.courier.refresh_from_db()
-            self.assertEqual(order.courier.status, Courier.Status.FREE)
+            self.assertIn(order.courier.status, [Courier.Status.FREE, Courier.Status.BUSY])
         self.assertGreater(user.bonus_points, 0)
 
     def test_non_admin_cannot_open_admin_api(self):
@@ -174,7 +174,78 @@ class ApiIntegrationTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        order.refresh_from_db()
         previous_courier.refresh_from_db()
         new_courier.refresh_from_db()
-        self.assertEqual(previous_courier.status, Courier.Status.FREE)
+        self.assertEqual(order.courier_id, new_courier.id)
+        self.assertIn(previous_courier.status, [Courier.Status.FREE, Courier.Status.BUSY])
         self.assertEqual(new_courier.status, Courier.Status.BUSY)
+
+    def test_delivery_order_without_courier_cannot_be_simulated(self):
+        Courier.objects.update(status=Courier.Status.BUSY)
+        self.login()
+        menu_item = MenuItem.objects.filter(is_available=True, restaurant__status="open").first()
+
+        self.client.post("/api/cart/items/", {"menu_item_id": menu_item.id, "quantity": 1}, format="json")
+        order_response = self.client.post(
+            "/api/orders/",
+            {
+                "receive_type": "delivery",
+                "delivery_address": "Москва, тест",
+                "contact_phone": "+79990000002",
+            },
+            format="json",
+        )
+
+        self.assertEqual(order_response.status_code, 201)
+        self.assertIsNone(order_response.data["courier"])
+
+        simulate_response = self.client.post(f"/api/orders/{order_response.data['id']}/simulate-step/")
+        self.assertEqual(simulate_response.status_code, 400)
+        self.assertIn("курьер", str(simulate_response.data).lower())
+
+    def test_released_courier_is_assigned_to_oldest_order_without_courier(self):
+        statuses = [
+            Order.Status.CREATED,
+            Order.Status.ACCEPTED,
+            Order.Status.COOKING,
+            Order.Status.WAITING_COURIER,
+            Order.Status.HANDED_TO_COURIER,
+            Order.Status.COURIER_ON_WAY,
+        ]
+        Order.objects.filter(courier__isnull=True, receive_type=Order.ReceiveType.DELIVERY, status__in=statuses).update(
+            status=Order.Status.CANCELLED,
+        )
+        Courier.objects.update(status=Courier.Status.BUSY)
+
+        self.login()
+        menu_item = MenuItem.objects.filter(is_available=True, restaurant__status="open").first()
+        self.client.post("/api/cart/items/", {"menu_item_id": menu_item.id, "quantity": 1}, format="json")
+        waiting_response = self.client.post(
+            "/api/orders/",
+            {
+                "receive_type": "delivery",
+                "delivery_address": "Москва, тест",
+                "contact_phone": "+79990000002",
+            },
+            format="json",
+        )
+        waiting_order = Order.objects.get(pk=waiting_response.data["id"])
+        self.assertIsNone(waiting_order.courier)
+
+        source_order = Order.objects.filter(courier__isnull=False).exclude(status=Order.Status.CANCELLED).first()
+        source_order.status = Order.Status.CREATED
+        source_order.save(update_fields=["status"])
+
+        self.login("admin@example.com", "admin12345")
+        for status in statuses[1:] + [Order.Status.DELIVERED]:
+            response = self.client.post(
+                f"/api/admin/orders/{source_order.id}/change-status/",
+                {"status": status},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 200)
+
+        waiting_order.refresh_from_db()
+        self.assertIsNotNone(waiting_order.courier)
+        self.assertEqual(waiting_order.courier.status, Courier.Status.BUSY)
